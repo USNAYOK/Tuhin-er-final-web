@@ -436,6 +436,8 @@ h1,h2,h3,.admin-logo,.stat-val,.fc-title,.pin-title{font-family:'Rajdhani','Hind
 .lk-btn{background:#fff!important;color:#0B2E7A!important;box-shadow:0 12px 26px rgba(7,28,82,.35)!important}
 .lk-msg{color:#FFE0E0}.lk-msg.ok{color:#fff}
 .lk-note{color:#DCE8FF}
+.lk-google{width:100%;margin-top:10px;height:50px;border-radius:10px;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;font:700 15px 'Hind Siliguri',sans-serif;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+.lk-google i{color:#fff}
 </style>
 </head>
 <body>
@@ -504,6 +506,7 @@ h1,h2,h3,.admin-logo,.stat-val,.fc-title,.pin-title{font-family:'Rajdhani','Hind
                 <div class="lk-field"><i class="fas fa-user"></i><input id="ap-name" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="আপনার নাম / ইউজার নাম"></div>
                 <div class="lk-field"><i class="fas fa-key"></i><input id="ap-pin" type="text" inputmode="numeric" autocomplete="off" placeholder="১০ সংখ্যার পিন লিখুন" oninput="adminPinInput(this)" onkeydown="if(event.key==='Enter')adminGo()"></div>
                 <button type="button" class="lk-btn" onclick="adminGo()">LOGIN</button>
+                <button type="button" class="lk-google" onclick="adminGoogle()"><i class="fab fa-google"></i> Google দিয়ে ঢুকুন</button>
             </div>
             <div id="lk-msg" class="lk-msg"></div>
         </div>
@@ -769,6 +772,7 @@ h1,h2,h3,.admin-logo,.stat-val,.fc-title,.pin-title{font-family:'Rajdhani','Hind
             <h4 style="margin-bottom:20px; color:#448AFF; font-weight:800;">Links & Videos</h4>
             <div class="form-group"><label class="form-label">Support Link</label><input type="text" id="set-support" class="form-input"></div>
             <div class="form-group"><label class="form-label">Shop Link</label><input type="text" id="set-shop" class="form-input"></div>
+            <div class="form-group"><label class="form-label">VIP USER Price (৳) — ফাঁকা বা 0 হলে VIP বন্ধ থাকবে</label><input type="number" id="set-vip" class="form-input" min="0"></div>
             <div class="form-group"><label class="form-label">How to Add Money (Video)</label><input type="text" id="set-vid-add" class="form-input"></div>
             <div class="form-group"><label class="form-label">How to Join Match (Video)</label><input type="text" id="set-vid-join" class="form-input"></div>
             <div class="form-group"><label class="form-label">How to Join Room (Video)</label><input type="text" id="set-vid-room" class="form-input"></div>
@@ -886,6 +890,7 @@ h1,h2,h3,.admin-logo,.stat-val,.fc-title,.pin-title{font-family:'Rajdhani','Hind
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getDatabase, ref, set, onValue, push, update, remove, get, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
         const _DEF_FB = {
   apiKey: "AIzaSyDW6rdqfQgImyOXej-nf7I1YqD22k437Jc",
@@ -901,6 +906,7 @@ h1,h2,h3,.admin-logo,.stat-val,.fc-title,.pin-title{font-family:'Rajdhani','Hind
         try { const _a = JSON.parse(localStorage.getItem('ebd_fb_active') || 'null'); if (_a && _a.apiKey && _a.projectId && _a.appId) firebaseConfig = _a; } catch (_) {}
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
+        const gauth = getAuth(app), gprov = new GoogleAuthProvider();
 
         let allSms = [];
         window._smsPayments = {};
@@ -1163,6 +1169,44 @@ h1,h2,h3,.admin-logo,.stat-val,.fc-title,.pin-title{font-family:'Rajdhani','Hind
             enterApp();
         }
 
+        // ---- Google sign-in for admins: the Google email must be saved on an Admin account ----
+        let googleBusy = false;
+        function whenAuthReady(cb) { const t0 = Date.now(); (function w() { if (authLoaded) cb(); else if (Date.now() - t0 < 15000) setTimeout(w, 200); else lkMsg('লোড হতে সমস্যা হচ্ছে, আবার চেষ্টা করুন'); })(); }
+        async function adminGoogleFinish(user) {
+            const mail = String((user && user.email) || '').trim().toLowerCase();
+            try { await signOut(gauth); } catch (_) {}
+            if (!mail || user.emailVerified === false) return failAttempt('এই Google অ্যাকাউন্টের ইমেইল যাচাই করা নেই');
+            const found = Object.entries(authData.admins || {}).find(([id, a]) => a && a.email && String(a.email).trim().toLowerCase() === mail);
+            if (!found) return failAttempt(mail + ' অ্যাডমিন হিসেবে যোগ করা নেই। Owner কে বলুন আপনার ইমেইল যোগ করতে।');
+            const [id, a] = found;
+            if (a.disabled) return lkMsg('এই অ্যাক্সেস বন্ধ করা হয়েছে');
+            if (a.expires && a.expires <= nowMs()) return lkMsg('এই অ্যাক্সেসের মেয়াদ শেষ হয়ে গেছে');
+            lsSet('auth_fail', 0);
+            session = { role: 'admin', id, label: a.label, perms: a.perms || {}, expires: a.expires || 0 };
+            enterApp();
+        }
+        window.adminGoogle = async () => {
+            if (googleBusy) return; if (throttled()) return;
+            googleBusy = true; lkMsg('Google এ যাচ্ছে…', true);
+            try {
+                const cred = await signInWithPopup(gauth, gprov);
+                lkMsg('যাচাই হচ্ছে…', true);
+                await new Promise(r => whenAuthReady(r));
+                await adminGoogleFinish(cred.user);
+            } catch (e) {
+                if (e && ['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(e.code)) {
+                    try { await signInWithRedirect(gauth, gprov); return; } catch (e2) { e = e2; }
+                }
+                const c = e && e.code;
+                if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') lkMsg('');
+                else if (c === 'auth/unauthorized-domain') lkMsg('Firebase Console → Authentication → Settings → Authorized domains এ এই ডোমেইন যোগ করুন');
+                else if (c === 'auth/operation-not-allowed') lkMsg('Firebase Console → Authentication → Sign-in method এ Google চালু করুন');
+                else authErr(e);
+            }
+            googleBusy = false;
+        };
+        try { getRedirectResult(gauth).then(r => { if (r && r.user) whenAuthReady(() => adminGoogleFinish(r.user)); }).catch(() => {}); } catch (_) {}
+
         // ---- after login ----
         function enterApp() {
             $a('auth-overlay').style.setProperty('display', 'none', 'important');
@@ -1266,12 +1310,14 @@ h1,h2,h3,.admin-logo,.stat-val,.fc-title,.pin-title{font-family:'Rajdhani','Hind
                     <div class="aa-top"><div class="aa-name">${esc2(a.label)}</div><span class="aa-chip ${st.k}">${st.t}</span></div>
                     <div class="aa-meta"><i class="fas fa-clock"></i> ${time}</div>
                     <div class="aa-meta"><i class="fas fa-grip"></i> ${n} টি বাটন যুক্ত</div>
+                    <div class="aa-meta"><i class="fab fa-google"></i> ${a.email ? esc2(a.email) : 'Google ইমেইল যোগ করা নেই'}</div>
                     <div class="aa-actions">
                         <button class="aa-btn" onclick="openPerm('${id}')"><i class="fas fa-th-large"></i> বাটন</button>
                         <button class="aa-btn" onclick="editAdminTime('${id}')"><i class="fas fa-clock"></i> সময়</button>
                         <button class="aa-btn" onclick="resetAdminPin('${id}')"><i class="fas fa-key"></i> নতুন পিন</button>
                         <button class="aa-btn" onclick="toggleAdmin('${id}')"><i class="fas fa-${a.disabled ? 'play' : 'pause'}"></i> ${a.disabled ? 'চালু' : 'বন্ধ'}</button>
-                        <button class="aa-btn danger" onclick="deleteAdmin('${id}')" style="grid-column:span 2"><i class="fas fa-trash"></i> মুছুন</button>
+                        <button class="aa-btn" onclick="setAdminEmail('${id}')"><i class="fab fa-google"></i> ইমেইল</button>
+                        <button class="aa-btn danger" onclick="deleteAdmin('${id}')"><i class="fas fa-trash"></i> মুছুন</button>
                     </div></div>`;
             }).join('');
         }
@@ -1281,23 +1327,37 @@ h1,h2,h3,.admin-logo,.stat-val,.fc-title,.pin-title{font-family:'Rajdhani','Hind
                 title: 'নতুন Admin',
                 html: `<label class="form-label" style="text-align:left">নাম / পরিচয়</label>
                        <input id="aa-label" class="swal2-input" placeholder="যেমন: রাফি (ম্যাচ ম্যানেজার)" style="margin:0 0 10px">
+                       <label class="form-label" style="text-align:left">Google Email (ঐচ্ছিক, এই ইমেইল দিয়ে Google লগইন করা যাবে)</label>
+                       <input id="aa-email" type="email" class="swal2-input" placeholder="example@gmail.com" style="margin:0 0 10px">
                        <label class="form-label" style="text-align:left">১০ সংখ্যার PIN</label>
                        <div style="display:flex;gap:8px;margin-bottom:10px"><input id="aa-pin" class="swal2-input" inputmode="numeric" maxlength="10" value="${gen}" style="margin:0;flex:1;letter-spacing:3px;font-weight:800"><button type="button" class="aa-btn" style="padding:0 14px" onclick="document.getElementById('aa-pin').value=rand10()"><i class="fas fa-rotate"></i></button></div>
                        ${durForm('new')}`,
                 focusConfirm: false, showCancelButton: true, confirmButtonText: 'Create', showLoaderOnConfirm: true,
                 preConfirm: async () => {
                     const label = $a('aa-label').value.trim(), p = $a('aa-pin').value.trim(), d = readDur();
+                    const email = ($a('aa-email').value || '').trim().toLowerCase();
                     if (!label) { Swal.showValidationMessage('নাম দিন'); return false; }
+                    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { Swal.showValidationMessage('সঠিক ইমেইল দিন'); return false; }
+                    if (email && Object.values(authData.admins || {}).some(x => x.email && String(x.email).toLowerCase() === email)) { Swal.showValidationMessage('এই ইমেইল আরেক অ্যাডমিনের আছে'); return false; }
                     if (!/^\d{10}$/.test(p)) { Swal.showValidationMessage('PIN ঠিক ১০টি সংখ্যা হতে হবে'); return false; }
                     if (d.err) { Swal.showValidationMessage(d.err); return false; }
                     if (await pinTaken(p)) { Swal.showValidationMessage('এই পিন আরেকজনের আছে, অন্য পিন দিন'); return false; }
                     const cred = await makeCred(p);
-                    const rec = { label, ...cred, perms: {}, expires: d.mode === 'perm' ? 0 : nowMs() + d.ms, created: nowMs(), disabled: false, createdBy: session.username };
+                    const rec = { label, ...(email ? { email } : {}), ...cred, perms: {}, expires: d.mode === 'perm' ? 0 : nowMs() + d.ms, created: nowMs(), disabled: false, createdBy: session.username };
                     const r = await push(ref(db, 'admin_auth/admins'), rec);
                     return { id: r.key, pin: p, label };
                 }
             });
             if (value) { await showPinResult(value.label, value.pin); openPerm(value.id); }
+        };
+        window.setAdminEmail = async (id) => {
+            const a = (authData.admins || {})[id]; if (!a) return;
+            const r = await Swal.fire({ title: 'Google Email', text: 'এই ইমেইল দিয়ে Google লগইন করলেই সরাসরি ঢুকতে পারবে। ইমেইলটা এখনো খোলা না থাকলেও চলবে। পরে খুললে সাথে সাথে লগইন হবে। ফাঁকা রাখলে ইমেইল মুছে যাবে।', input: 'email', inputValue: a.email || '', inputPlaceholder: 'example@gmail.com', showCancelButton: true, confirmButtonText: 'Save' });
+            if (!r.isConfirmed) return;
+            const email = String(r.value || '').trim().toLowerCase();
+            if (email && Object.entries(authData.admins || {}).some(([k, x]) => k !== id && x.email && String(x.email).toLowerCase() === email)) return Swal.fire('Error', 'এই ইমেইল আরেক অ্যাডমিনের আছে', 'error');
+            await update(ref(db, `admin_auth/admins/${id}`), { email: email || null });
+            Swal.fire({ icon: 'success', title: email ? 'ইমেইল সেভ হয়েছে' : 'ইমেইল মুছে গেছে', timer: 1300, showConfirmButton: false });
         };
         window.editAdminTime = async (id) => {
             const a = (authData.admins || {})[id]; if (!a) return;
@@ -2401,6 +2461,7 @@ h1,h2,h3,.admin-logo,.stat-val,.fc-title,.pin-title{font-family:'Rajdhani','Hind
                     document.getElementById('set-rocket').value = d.rocket_number || '';
                     document.getElementById('set-support').value = d.support_link || '';
                     document.getElementById('set-shop').value = d.shop_link || '';
+                    document.getElementById('set-vip').value = d.vip_price || '';
                     document.getElementById('set-vid-add').value = d.how_to_add_money_link || '';
                     document.getElementById('set-vid-join').value = d.how_to_play_link || '';
                     document.getElementById('set-vid-room').value = d.how_to_get_room_id_link || '';
@@ -2421,6 +2482,7 @@ h1,h2,h3,.admin-logo,.stat-val,.fc-title,.pin-title{font-family:'Rajdhani','Hind
                 rocket_number: document.getElementById('set-rocket').value,
                 support_link: document.getElementById('set-support').value,
                 shop_link: document.getElementById('set-shop').value,
+                vip_price: Math.max(0, parseInt(document.getElementById('set-vip').value) || 0),
                 how_to_add_money_link: document.getElementById('set-vid-add').value,
                 how_to_play_link: document.getElementById('set-vid-join').value,
                 how_to_get_room_id_link: document.getElementById('set-vid-room').value
