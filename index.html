@@ -1854,6 +1854,20 @@ body.logged-in #app-clock{display:flex}
 .join-btn-full.jw-cancel{background:linear-gradient(135deg,#E5484D,#C62828)!important;box-shadow:0 8px 18px rgba(198,40,40,.35)!important}
 .tab-item.active .tab-icon-box{background:#fff!important}
 .tab-item.active .tab-icon-box i{color:#1F5BFF!important}
+
+.vtick{color:#1D9BF0;margin-left:4px;font-size:.95em}
+.menu-item .mi-ic{width:36px;height:36px;border-radius:8px;background:#EAF2FF;display:flex;align-items:center;justify-content:center;font-size:18px}
+.lb-cancel{margin-top:6px;border:1.5px solid #E5484D;background:#fff;color:#C62828;border-radius:8px;padding:6px 14px;font:700 13px 'Hind Siliguri',sans-serif;cursor:pointer}
+.auth-google{width:100%;margin-top:12px;padding:13px;border-radius:10px;border:1.5px solid #BCD2FF;background:#fff;color:#0B2E7A;font:700 15px 'Rajdhani','Hind Siliguri',sans-serif;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+.auth-google i{color:#DB4437;font-size:17px}
+.bd-row{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #D6E2FF;border-radius:10px;padding:10px;margin-bottom:8px}
+.bd-row.me{border-color:#1F5BFF;box-shadow:0 0 0 2px #BCD2FF}
+.bd-rank{width:30px;height:30px;border-radius:50%;background:#EAF2FF;color:#1F5BFF;display:flex;align-items:center;justify-content:center;font:800 15px 'Rajdhani',sans-serif;flex:none}
+.bd-row.top1 .bd-rank{background:#1F5BFF;color:#fff}.bd-row.top2 .bd-rank{background:#4C8DFF;color:#fff}.bd-row.top3 .bd-rank{background:#8DB8FF;color:#0B2E7A}
+.bd-av{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #BCD2FF;flex:none}
+.bd-info{flex:1;min-width:0}.bd-name{font:800 16px 'Rajdhani','Hind Siliguri',sans-serif;color:#0B2E7A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd-bio{font-size:12px;color:#6B7DA3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd-amt{font:800 16px 'Rajdhani',sans-serif;color:#1F5BFF;flex:none}
 </style>
 </head>
 
@@ -1922,7 +1936,8 @@ body.logged-in #app-clock{display:flex}
 
             <button class="auth-black-btn" onclick="window.emailLogin()">Sign Up</button> <!-- Text as per image -->
             
-            <div class="auth-forget-link">Forget Password ?</div>
+            <div class="auth-forget-link" onclick="window.forgotPassword()">Forget Password ?</div>
+            <button type="button" class="auth-google" onclick="window.googleLogin()"><i class="fab fa-google"></i> Continue with Google</button>
             
             <div class="auth-footer-link">
                  Im a new user <span onclick="window.toggleAuthMode('register')">Register Now</span>
@@ -1960,6 +1975,7 @@ body.logged-in #app-clock{display:flex}
             </div>
 
             <button class="auth-black-btn" onclick="window.emailRegister()">SING UP</button> <!-- Typo as per image -->
+            <button type="button" class="auth-google" onclick="window.googleLogin()"><i class="fab fa-google"></i> Continue with Google</button>
             
             <div class="auth-footer-link">
                  Already have an account <span onclick="window.toggleAuthMode('login')">Sign in here</span>
@@ -2008,8 +2024,18 @@ body.logged-in #app-clock{display:flex}
     </section>
 
     <section id="tab-result-view" class="app-section">
-        <h2 style="margin-bottom:15px; font-weight:900; color:#333; padding:15px;">Match Results</h2>
+        <h2 style="margin-bottom:15px; font-weight:900; color:#333; padding:15px;">My Match Results</h2>
         <div id="result-container" style="padding:0 15px;"></div>
+    </section>
+
+    <section id="tab-board-view" class="app-section">
+        <h2 style="font-weight:900; color:#333; padding:15px 15px 0;">Top Depositors</h2>
+        <div class="mode-chips" id="board-chips">
+            <span class="mchip active" data-p="week" onclick="window.loadBoard('week')">This Week</span>
+            <span class="mchip" data-p="month" onclick="window.loadBoard('month')">This Month</span>
+            <span class="mchip" data-p="year" onclick="window.loadBoard('year')">This Year</span>
+        </div>
+        <div id="board-list" style="padding:12px 15px 90px;"></div>
     </section>
 
     <section id="tab-profile-view" class="app-section" style="padding:0;">
@@ -2018,7 +2044,8 @@ body.logged-in #app-clock{display:flex}
                 <img id="profile-avatar" src="https://cdn-icons-png.flaticon.com/512/149/149071.png">
             </div>
             <h3 id="profile-name" style="margin-top:5px; font-weight:800;">Guest User</h3>
-            <p id="profile-email" style="opacity:0.9; font-size:13px; margin-bottom:15px;">Please login to continue</p>
+            <p id="profile-email" style="opacity:0.9; font-size:13px; margin-bottom:6px;">Please login to continue</p>
+            <p id="profile-bio" style="opacity:0.95; font-size:13px; margin:0 20px 12px; font-style:italic;"></p>
             
             <div style="display:flex; justify-content:center; gap:30px;">
                 <div>
@@ -2065,6 +2092,16 @@ body.logged-in #app-clock{display:flex}
                 </div>
 
 
+                <div class="menu-item" onclick="window.openVip()">
+                    <i class="fas fa-circle-check mi-ic" style="color:#1D9BF0"></i>
+                    <span>VIP USER</span>
+                    <span id="vip-state" style="margin-left:auto;font-size:12px;color:#1F5BFF;font-weight:800"></span>
+                </div>
+                <div class="menu-item" onclick="window.showTab('shop')">
+                    <i class="fas fa-bag-shopping mi-ic" style="color:#1F5BFF"></i>
+                    <span>Shop</span>
+                    <i class="fas fa-chevron-right" style="margin-left:auto; color:#ccc;"></i>
+                </div>
                 <div class="menu-item" onclick="window.handleLogout()" id="profile-logout-btn">
                     <i class="fas fa-sign-out-alt" style="color:var(--danger); width:20px;"></i>
                     <span style="color:var(--danger);">Logout</span>
@@ -2102,9 +2139,12 @@ body.logged-in #app-clock{display:flex}
         
         <div class="ep-container">
              <div class="ep-avatar-section">
-                 <div class="ep-avatar-ring">
-                     <i class="fas fa-user ep-avatar-icon"></i>
+                 <div class="ep-avatar-ring" onclick="document.getElementById('ep-photo-input').click()" style="cursor:pointer;overflow:hidden;position:relative">
+                     <img id="ep-avatar-img" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:50%">
+                     <i class="fas fa-user ep-avatar-icon" id="ep-avatar-icon"></i>
                  </div>
+                 <input type="file" id="ep-photo-input" accept="image/*" style="display:none" onchange="window.onPhotoChosen(this)">
+                 <div style="font-size:12px;color:#1F5BFF;font-weight:700;margin-top:4px;cursor:pointer" onclick="document.getElementById('ep-photo-input').click()"><i class="fas fa-camera"></i> ছবি পরিবর্তন করুন</div>
                  <div class="ep-username" id="ep-name-display">User</div>
                  <div class="ep-email" id="ep-email-display">user@mail.com</div>
              </div>
@@ -2122,6 +2162,10 @@ body.logged-in #app-clock{display:flex}
                  <div class="ep-input-group">
                      <i class="fas fa-phone ep-input-icon"></i>
                      <input type="number" id="ep-phone" class="ep-input" placeholder="Mobile Number">
+                 </div>
+                 <div class="ep-input-group" style="align-items:flex-start">
+                     <i class="fas fa-pen ep-input-icon" style="margin-top:14px"></i>
+                     <textarea id="ep-bio" class="ep-input" maxlength="160" rows="3" placeholder="প্রোফাইলে যা ইচ্ছা লিখুন (সর্বোচ্চ ১৬০ অক্ষর)" style="resize:none;padding-top:12px"></textarea>
                  </div>
              </div>
 
@@ -2476,8 +2520,11 @@ body.logged-in #app-clock{display:flex}
     </section>
 
 <div class="tab-bar hidden">
-    <div class="tab-item" onclick="window.showTab('shop')" id="nav-shop">
-        <i class="fa-solid fa-bag-shopping nav-ic"></i><span>Shop</span>
+    <div class="tab-item" onclick="window.showTab('result')" id="nav-result">
+        <i class="fa-solid fa-flag-checkered nav-ic"></i><span>Result</span>
+    </div>
+    <div class="tab-item" onclick="window.showTab('board')" id="nav-board">
+        <i class="fa-solid fa-ranking-star nav-ic"></i><span>Leaderboard</span>
     </div>
     <div class="tab-item active" onclick="window.showTab('home')" id="nav-home">
         <i class="fa-solid fa-gamepad nav-ic"></i><span>Play</span>
@@ -2485,12 +2532,10 @@ body.logged-in #app-clock{display:flex}
     <div class="tab-item" onclick="window.showTab('mymatches')" id="nav-mymatches">
         <i class="fa-solid fa-clipboard-list nav-ic"></i><span>Matches</span>
     </div>
-    <div class="tab-item" onclick="window.showTab('result')" id="nav-result">
-        <i class="fa-solid fa-trophy nav-ic"></i><span>Result</span>
-    </div>
     <div class="tab-item" onclick="window.showTab('profile')" id="nav-profile">
         <i class="fa-solid fa-user nav-ic"></i><span>Profile</span>
     </div>
+    <div id="nav-shop" style="display:none"></div>
 </div>
 
 <!-- STARTUP POPUP MODAL -->
@@ -2555,7 +2600,7 @@ body.logged-in #app-clock{display:flex}
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getDatabase, ref, set, onValue, push, update, get, serverTimestamp, runTransaction, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-    import { getAuth, GoogleAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, sendPasswordResetEmail, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
     const firebaseConfig = {
   apiKey: "AIzaSyDW6rdqfQgImyOXej-nf7I1YqD22k437Jc",
@@ -2577,6 +2622,7 @@ body.logged-in #app-clock{display:flex}
     let rawMatches = [];
     let currentActiveCategory = null;
     let userJoinedMatches = []; // Stores dbKeys of joined matches
+    let isVip = false, vipPrice = 0, myBio = '', myPhoto = '', currentRemaining = 1, boardPeriod = 'week';
     let currentJoinId = null, currentEntryFee = 0, currentSlotCount = 1, currentTeamSize = 1, currentTotalSlots = 48, selectedJoinSlots = [], currentJoinMatch = null, lobbyViewOnly = false, currentModeFilter = 'All';
     let videoLinks = { addMoney:'', getRoom:'', howPlay:'' };
     let currentMatchFilter = 'Upcoming';
@@ -2613,6 +2659,12 @@ body.logged-in #app-clock{display:flex}
     window.openResultDetails = openResultDetails;
     window.closeJoinPage = closeJoinPage;
     window.setModeFilter = setModeFilter;
+    window.cancelBooking = () => cancelBooking();
+    window.googleLogin = () => googleLogin();
+    window.forgotPassword = () => forgotPassword();
+    window.openVip = () => openVip();
+    window.loadBoard = p => loadBoard(p);
+    window.onPhotoChosen = inp => onPhotoChosen(inp);
     window.openResultDetails = openResultDetails;
 
     window.onload = () => { initData(); };
@@ -2665,6 +2717,7 @@ body.logged-in #app-clock{display:flex}
                 if(d.rocket_number) document.getElementById('rocket-num-display').innerText = d.rocket_number;
                 
                 videoLinks.addMoney = d.how_to_add_money_link;
+                vipPrice = Number(d.vip_price) || 0;
                 videoLinks.getRoom = d.how_to_get_room_id_link;
                 videoLinks.howPlay = d.how_to_play_link;
                 supportLink = d.support_link;
@@ -2891,12 +2944,13 @@ body.logged-in #app-clock{display:flex}
         setTimeout(() => {
             document.querySelectorAll('.app-section').forEach(e => e.classList.remove('active'));
             document.getElementById(`tab-${t}-view`).classList.add('active');
-            if(['shop', 'home', 'mymatches', 'result', 'profile'].includes(t)) {
+            if(['shop', 'home', 'mymatches', 'result', 'board', 'profile'].includes(t)) {
                 document.body.classList.remove('sub-page');
                 document.querySelector('.tab-bar').classList.remove('hidden');
             }
             if(t === 'mymatches') loadMyMatches();
             if(t === 'result') loadResults();
+            if(t === 'board') loadBoard(boardPeriod);
             
         }, 0);
     }
@@ -3000,8 +3054,8 @@ body.logged-in #app-clock{display:flex}
          const c = document.getElementById('result-container');
          if(!c) return;
          c.innerHTML = "";
-         const m = rawMatches.filter(x => x.status === 'Finished');
-         if(m.length===0) c.innerHTML = "<div class='empty-msg'>No results yet</div>";
+         const m = rawMatches.filter(x => x.status === 'Finished' && userJoinedMatches.includes(x.dbKey));
+         if(m.length===0) c.innerHTML = "<div class='empty-msg'>আপনার জয়েন করা কোনো ম্যাচের রেজাল্ট এখনো নেই</div>";
          else c.innerHTML = m.map(x => createMatchCardHTML(x, 'result')).join('');
     }
 
@@ -3117,6 +3171,10 @@ body.logged-in #app-clock{display:flex}
             tickCountdowns();
             document.getElementById('md-time').innerText = "Match Time: " + m.time;
             
+            const _pl = document.getElementById('md-p-list');
+            _pl.innerHTML = '<div style="text-align:center;padding:20px;color:#6B7DA3">প্লেয়ারদের নাম শুধু ম্যাচ লবিতে দেখা যায়, আর সেটা শুধু যারা এই ম্যাচে জয়েন করেছে তারাই দেখতে পারে।</div>';
+            document.getElementById('md-count').innerText = `${Number(m.joined) || 0}/${m.total || 48}`;
+            return;
             // Populate Participants by using the match key
             const pList = document.getElementById('md-p-list');
             pList.innerHTML = "";
@@ -3219,6 +3277,7 @@ body.logged-in #app-clock{display:flex}
     function openResultDetails(key, from) {
         const m = rawMatches.find(x => x.dbKey === key);
         if(!m) return;
+        if(from !== 'mhistory' && !userJoinedMatches.includes(key)) return Swal.fire({ icon:'info', title:'শুধু অংশগ্রহণকারীদের জন্য', text:'রেজাল্ট ও প্লেয়ারদের নাম শুধু যারা এই ম্যাচে জয়েন করেছে তারাই দেখতে পারে।' });
         currentResultKey = key;
         resultBack = from === 'mhistory' ? 'mhistory' : 'result';
         document.querySelectorAll('.app-section').forEach(e => e.classList.remove('active'));
@@ -3302,12 +3361,12 @@ body.logged-in #app-clock{display:flex}
 
     function prepJoin(id, type, fee, key, title) {
          if(!currentUser) return;
-         lobbyViewOnly = userJoinedMatches.includes(id);
+         lobbyViewOnly = false;
          currentJoinId = id;
          currentEntryFee = Number(fee) || 0;
          currentJoinMatch = rawMatches.find(m => m.dbKey === id) || {};
          currentTeamSize = teamSizeOf(type || currentJoinMatch.type);
-         currentSlotCount = 1;   // one player books exactly one position
+         currentSlotCount = 1;
          currentTotalSlots = Math.max(currentTeamSize, Number(currentJoinMatch.total) || 48);
          selectedJoinSlots = [];
          joinDraft = {};
@@ -3318,8 +3377,8 @@ body.logged-in #app-clock{display:flex}
          document.getElementById('join-page-fee').innerText = currentEntryFee;
          document.getElementById('join-page-type').innerText = type || currentJoinMatch.type || 'Solo';
          document.getElementById('jw-agree').checked = false;
-         document.getElementById('jw-steps').style.display = lobbyViewOnly ? 'none' : '';
          renderJoinSlots();
+         document.getElementById('jw-steps').style.display = lobbyViewOnly ? 'none' : '';
          setJoinStep(1);
          document.querySelector('.join-btn-full').dataset.key = key || id;
          document.querySelectorAll('.app-section').forEach(e => e.classList.remove('active'));
@@ -3342,15 +3401,12 @@ body.logged-in #app-clock{display:flex}
 
     function refreshJoinBtn() {
         const btn = document.getElementById('jw-next'); if(!btn) return;
-        const total = currentEntryFee * currentSlotCount;
         btn.classList.remove('jw-cancel');
         btn.style.display = '';
-        if(lobbyViewOnly) {
-            const ci = cancelInfo(rawMatches.find(x => x.dbKey === currentJoinId));
-            if(ci.ok) { btn.textContent = 'Cancel Booking'; btn.classList.add('jw-cancel'); } else btn.style.display = 'none';
-            return;
-        }
-        if(joinStep === 1) btn.textContent = selectedJoinSlots.length ? `Next  •  ${slotLabel(selectedJoinSlots[0])}` : 'Select a position';
+        if(lobbyViewOnly) { btn.style.display = 'none'; return; }
+        const cnt = Math.max(1, selectedJoinSlots.length);
+        const total = currentEntryFee * cnt;
+        if(joinStep === 1) btn.textContent = selectedJoinSlots.length ? `Next  •  ${selectedJoinSlots.length} slot  •  ৳${currentEntryFee * selectedJoinSlots.length}` : 'Select a position';
         else if(joinStep === 2) btn.textContent = 'Next: Rules';
         else btn.textContent = `Book Slot  •  ৳${total}`;
     }
@@ -3364,13 +3420,23 @@ body.logged-in #app-clock{display:flex}
         const uid = currentUser ? currentUser.uid : null;
         const participants = Object.values(allParticipants[currentJoinId] || {});
         const reservations = allReservedSlots[currentJoinId] || {};
-        const occupied = new Set(), names = {}, mine = new Set();
-        participants.filter(p => Number(p.slotNo) > 0).forEach(p => { const n = Number(p.slotNo); occupied.add(n); names[n] = p.ign; if(uid && p.joinedBy === uid) mine.add(n); });
-        Object.entries(reservations).forEach(([k, r]) => { const n = Number(k); occupied.add(n); if(!names[n]) names[n] = r && r.ign; if(uid && r && r.uid === uid) mine.add(n); });
+        const occupied = new Set(), names = {}, mine = new Set(), vips = {};
+        participants.filter(p => Number(p.slotNo) > 0).forEach(p => { const n = Number(p.slotNo); occupied.add(n); names[n] = p.ign; vips[n] = !!p.vip; if(uid && p.joinedBy === uid) mine.add(n); });
+        Object.entries(reservations).forEach(([k, r]) => { const n = Number(k); occupied.add(n); if(!names[n]) names[n] = r && r.ign; if(r && r.vip) vips[n] = true; if(uid && r && r.uid === uid) mine.add(n); });
         participants.filter(p => !p.slotNo).forEach((p, i) => { occupied.add(i + 1); if(!names[i + 1]) names[i + 1] = p.ign; });
-        selectedJoinSlots = selectedJoinSlots.filter(n => !occupied.has(n));
         const size = currentTeamSize, total = currentTotalSlots;
         const live = rawMatches.find(x => x.dbKey === currentJoinId) || currentJoinMatch || {};
+
+        // how many more slots this player may take: Solo 1, Duo 2, Squad 4 (VIP: no limit)
+        const iJoined = mine.size > 0;
+        const remaining = isVip ? Infinity : Math.max(0, size - mine.size);
+        currentRemaining = remaining;
+        const open = (live.status || 'Upcoming') === 'Upcoming' && occupied.size < total;
+        const canPick = open && remaining > 0;
+        lobbyViewOnly = !canPick;
+        selectedJoinSlots = selectedJoinSlots.filter(n => !occupied.has(n));
+        if(remaining !== Infinity) selectedJoinSlots = selectedJoinSlots.slice(0, remaining);
+        currentSlotCount = Math.max(1, selectedJoinSlots.length);
 
         // lobby header
         const bookedN = Math.min(occupied.size, total);
@@ -3381,14 +3447,16 @@ body.logged-in #app-clock{display:flex}
         document.getElementById('lb-map').textContent = live.map || '—';
         document.getElementById('lb-size').textContent = size + (size > 1 ? ' Players' : ' Player');
         const roomEl = document.getElementById('lb-room');
-        if(lobbyViewOnly) roomEl.textContent = (live.room_id && String(live.room_id).length > 1) ? live.room_id : 'ম্যাচের আগে';
+        if(iJoined) roomEl.textContent = (live.room_id && String(live.room_id).length > 1) ? live.room_id : 'ম্যাচের আগে';
         else roomEl.textContent = 'বুকিংয়ের পর';
 
         const cell = (n, inTeam) => {
             const tk = occupied.has(n), me = mine.has(n), sl = selectedJoinSlots.includes(n);
-            const label = tk ? esc(names[n] || 'Booked') : (sl ? 'Selected' : 'Available');
+            // only players who joined this match can see names; everyone else sees (----)
+            const nm = tk ? ((iJoined || me) ? esc(names[n] || 'Booked') : '(----)') : (sl ? 'Selected' : 'Available');
+            const tick = (tk && vips[n] && (iJoined || me)) ? '<i class="fas fa-circle-check vtick"></i>' : '';
             const pos = size === 1 ? n : ((n - 1) % size) + 1;
-            return `<button type="button" class="lb-slot${tk ? ' taken' : ''}${me ? ' mine' : ''}${sl ? ' sel' : ''}${inTeam ? ' in-team' : ''}" data-n="${n}" ${(tk || lobbyViewOnly) ? 'disabled' : ''}><b>${inTeam ? 'P' + pos : n}</b><span>${label}</span>${me ? '<i class="you">YOU</i>' : ''}</button>`;
+            return `<button type="button" class="lb-slot${tk ? ' taken' : ''}${me ? ' mine' : ''}${sl ? ' sel' : ''}${inTeam ? ' in-team' : ''}" data-n="${n}" ${(tk || !canPick) ? 'disabled' : ''}><b>${inTeam ? 'P' + pos : n}</b><span>${nm}${tick}</span>${me ? '<i class="you">YOU</i>' : ''}</button>`;
         };
         let h = '';
         if(size === 1) { for(let n = 1; n <= total; n++) h += cell(n, false); }
@@ -3401,21 +3469,25 @@ body.logged-in #app-clock{display:flex}
         }
         container.innerHTML = h;
         container.onclick = e => {
-            if(lobbyViewOnly) return;
+            if(!canPick) return;
             const b = e.target.closest('.lb-slot'); if(!b || b.disabled) return;
             const n = Number(b.dataset.n);
-            selectedJoinSlots = (selectedJoinSlots[0] === n) ? [] : [n];
-            renderJoinSlots(); refreshJoinBtn();
+            if(selectedJoinSlots.includes(n)) selectedJoinSlots = selectedJoinSlots.filter(x => x !== n);
+            else if(selectedJoinSlots.length < remaining) selectedJoinSlots.push(n);
+            else return Swal.fire({ icon:'info', title:'স্লট লিমিট', text: `এই ম্যাচে আপনি সর্বোচ্চ ${size}টি স্লট নিতে পারবেন। VIP USER হলে কোনো লিমিট থাকে না।` });
+            selectedJoinSlots.sort((x, y) => x - y); renderJoinSlots(); refreshJoinBtn();
         };
-        if(lobbyViewOnly) {
-            const my = [...mine].sort((x, y) => x - y);
-            const ci = cancelInfo(live);
-            help.innerHTML = `আপনার বুক করা পজিশন: <b>${my.length ? my.map(slotLabel).join(', ') : '—'}</b>${ci.ok ? '' : '<br><span style="color:#1F5BFF">' + esc(ci.reason) + '</span>'}`;
-        } else if(occupied.size >= total) {
-            help.textContent = 'সব স্লট ভর্তি হয়ে গেছে। নতুন বুকিং বন্ধ।';
-        } else {
-            help.textContent = selectedJoinSlots.length ? `বেছে নিয়েছেন: ${slotLabel(selectedJoinSlots[0])}` : 'একটি খালি পজিশন বেছে নিন। নিজের নাম সঠিক জায়গায় দেখাবে।';
-        }
+
+        const limitTxt = isVip ? 'VIP: স্লটের কোনো লিমিট নেই' : `আপনি সর্বোচ্চ ${size}টি স্লট নিতে পারবেন`;
+        let msg;
+        if(!open) msg = (live.status || 'Upcoming') !== 'Upcoming' ? 'এই ম্যাচের বুকিং বন্ধ।' : 'সব স্লট ভর্তি হয়ে গেছে। নতুন বুকিং বন্ধ।';
+        else if(remaining <= 0) msg = `আপনার ${size}টি স্লটই বুক করা আছে।`;
+        else msg = selectedJoinSlots.length ? `বেছে নিয়েছেন: ${selectedJoinSlots.map(slotLabel).join(', ')}` : `খালি পজিশন বেছে নিন। ${limitTxt}।`;
+        if(iJoined) msg += `<br>আপনার পজিশন: <b>${[...mine].sort((x, y) => x - y).map(slotLabel).join(', ')}</b>`;
+        const ci = cancelInfo(live);
+        if(iJoined && ci.ok) msg += `<br><button type="button" class="lb-cancel" onclick="window.cancelBooking()">আমার বুকিং বাতিল করুন</button>`;
+        else if(iJoined) msg += `<br><span style="color:#1F5BFF">${esc(ci.reason)}</span>`;
+        help.innerHTML = msg;
     }
 
     function captureJoinInputs() {
@@ -3431,9 +3503,9 @@ body.logged-in #app-clock{display:flex}
         try { lastName = localStorage.getItem('ebd_last_ign') || ''; lastUid = localStorage.getItem('ebd_last_uid') || ''; } catch(_) {}
         ic.innerHTML = selectedJoinSlots.map((slot, i) => {
             const d = joinDraft[slot] || {};
-            const nm = d.ign !== undefined ? d.ign : (lastName || '');
-            const gu = d.uid !== undefined ? d.uid : lastUid;
-            return `<div class="pl-row"><div class="pl-slot">${slotLabel(slot)}</div><div class="pl-fields">
+            const nm = d.ign !== undefined ? d.ign : (i === 0 ? lastName : '');
+            const gu = d.uid !== undefined ? d.uid : (i === 0 ? lastUid : '');
+            return `<div class="pl-row"><div class="pl-slot">${slotLabel(slot)}${selectedJoinSlots.length > 1 ? ' — Player ' + (i + 1) : ''}</div><div class="pl-fields">
                 <input type="text" class="join-input p-name" data-slot="${slot}" placeholder="Name (max 15)" maxlength="15" autocomplete="off" value="${esc(nm)}">
                 <input type="text" class="join-input p-uid" data-slot="${slot}" placeholder="Game UID" inputmode="numeric" maxlength="14" autocomplete="off" value="${esc(gu)}">
             </div></div>`;
@@ -3442,7 +3514,7 @@ body.logged-in #app-clock{display:flex}
 
     function readJoinPlayers() {
         const rows = Array.from(document.querySelectorAll('#join-inputs-container .pl-row'));
-        if(rows.length !== currentSlotCount) { Swal.fire('Select slots', `Please select ${currentSlotCount} available slot(s).`, 'warning'); return null; }
+        if(!rows.length || rows.length !== selectedJoinSlots.length) { Swal.fire('Select slots', 'আগে খালি পজিশন বেছে নিন।', 'warning'); return null; }
         const out = [], seen = new Set();
         for(const r of rows) {
             const n = r.querySelector('.p-name'), u = r.querySelector('.p-uid');
@@ -3465,9 +3537,9 @@ body.logged-in #app-clock{display:flex}
     }
 
     window.joinNext = () => {
-        if(lobbyViewOnly) return cancelBooking();
+        if(lobbyViewOnly) return;
         if(joinStep === 1) {
-            if(selectedJoinSlots.length !== currentSlotCount) return Swal.fire('পজিশন বাছুন', 'আগে একটি খালি পজিশন বেছে নিন।', 'warning');
+            if(!selectedJoinSlots.length) return Swal.fire('পজিশন বাছুন', 'আগে অন্তত একটি খালি পজিশন বেছে নিন।', 'warning');
             captureJoinInputs(); renderJoinPlayerInputs(); setJoinStep(2);
         } else if(joinStep === 2) {
             const p = readJoinPlayers(); if(!p) return;
@@ -3493,7 +3565,6 @@ body.logged-in #app-clock{display:flex}
     async function confirmJoin() {
          if(!currentUser) return Swal.fire('Error','Please sign in first.','error');
          if(!currentJoinId) return Swal.fire('Error','Please select a match first.','error');
-         if(userJoinedMatches.includes(currentJoinId)) return Swal.fire({ icon:'warning', title:'Already Joined', text:'আপনি এই ম্যাচে আগেই বুক করেছেন। একজন প্লেয়ার একটি পজিশনই নিতে পারবে।' });
          if(!document.getElementById('jw-agree').checked) return Swal.fire('নিয়ম', 'বুক করতে নিয়মগুলো মানতে রাজি হয়ে টিক দিন।', 'info');
          const names = readJoinPlayers();
          if(!names) return;
@@ -3514,13 +3585,15 @@ body.logged-in #app-clock{display:flex}
              const cap = Math.max(1, Number(mNow.total) || 48);
              if((Number(mNow.joined) || 0) >= cap) throw new Error('টুর্নামেন্ট ফুল হয়ে গেছে। নতুন বুকিং বন্ধ।');
              if(names.some(n => n.slotNo > cap)) throw new Error('এই পজিশনটি আর নেই। অন্য পজিশন বেছে নিন।');
-             if(Object.values(pSnap.val() || {}).some(p => p.joinedBy === currentUser.uid)) throw new Error('আপনি এই ম্যাচে আগেই বুক করেছেন। একজন প্লেয়ার একটি পজিশনই নিতে পারবে।');
+             const vipNow = (await get(ref(db, 'users/' + currentUser.uid + '/vip'))).val() === true;
+             const owned = Object.values(pSnap.val() || {}).filter(p => p.joinedBy === currentUser.uid).length;
+             if(!vipNow && owned + names.length > currentTeamSize) throw new Error(`এই ম্যাচে আপনি সর্বোচ্চ ${currentTeamSize}টি স্লট নিতে পারবেন। VIP USER হলে কোনো লিমিট থাকে না।`);
 
              // 2) atomically reserve the position so two users cannot take the same one
              for(const item of names) {
                  const slotRef = ref(db, `match_slots/${currentJoinId}/${item.slotNo}`);
                  const result = await runTransaction(slotRef, current => current === null ? {
-                     uid: currentUser.uid, email: currentUser.email || '', ign: item.ign, gameUid: item.gameUid, slotNo: item.slotNo, reservedAt: Date.now()
+                     uid: currentUser.uid, email: currentUser.email || '', ign: item.ign, gameUid: item.gameUid, slotNo: item.slotNo, reservedAt: Date.now(), vip: vipNow
                  } : undefined, {applyLocally:false});
                  if(!result.committed) throw new Error('এই পজিশনটি এইমাত্র আরেকজন বুক করে ফেলেছে। অন্য পজিশন বেছে নিন।');
                  reserved.push(item.slotNo);
@@ -3530,15 +3603,15 @@ body.logged-in #app-clock{display:flex}
              const allSlots = (await get(ref(db, `match_slots/${currentJoinId}`))).val() || {};
              const myAll = Object.entries(allSlots).filter(([k, r]) => r && r.uid === currentUser.uid)
                  .sort((x, y) => (Number(x[1].reservedAt) - Number(y[1].reservedAt)) || (Number(x[0]) - Number(y[0])));
-             if(myAll.length > names.length && !names.some(n => String(n.slotNo) === String(myAll[0][0])))
-                 throw new Error('আপনি অন্য জায়গা থেকেও এই ম্যাচে বুক করছেন। একজন প্লেয়ার একটি পজিশনই নিতে পারবে।');
+             if(!vipNow && myAll.length > currentTeamSize)
+                 throw new Error('আপনি অন্য জায়গা থেকেও এই ম্যাচে বুক করছেন। স্লট লিমিট পার হয়ে যাচ্ছে।');
 
              // 4) pay, record the player, update counters
              await update(ref(db, 'users/'+currentUser.uid), {deposit:d, winning:w});
              debited = true;
              for(const item of names) {
                  const pr = await push(ref(db, 'match_participants/'+currentJoinId), {
-                     ign:item.ign, gameUid:item.gameUid, joinedBy:currentUser.uid, email:currentUser.email || '', slotNo:item.slotNo, kills:0, win:0, joinedAt:nowMs()
+                     ign:item.ign, gameUid:item.gameUid, joinedBy:currentUser.uid, email:currentUser.email || '', slotNo:item.slotNo, kills:0, win:0, joinedAt:nowMs(), vip:vipNow
                  });
                  pushedIds.push(pr.key);
              }
@@ -3629,6 +3702,7 @@ body.logged-in #app-clock{display:flex}
          const conP = document.getElementById('ep-pass-con').value;
          
          const promises = [];
+         promises.push(saveBio());
          toggleLoader(true);
 
          if(n && n !== currentUser.displayName) {
@@ -3754,6 +3828,7 @@ body.logged-in #app-clock{display:flex}
                 type: 'Deposit (Auto)', amount, method, status: 'Success',
                 txID: trxId, date: new Date().toLocaleString()
             });
+            try { await bumpDepositBoard(currentUser.uid, amount); } catch(_) {}
             toggleLoader(false);
             Swal.fire({ icon: 'success', title: 'Successful!', text: `Successfully added ${amount} TK!` })
               .then(() => { document.getElementById(`trx-${method}`).value = ""; window.navigateSub('wallet'); });
@@ -3857,6 +3932,7 @@ body.logged-in #app-clock{display:flex}
             // Recalculate joined matches since currentUser is now set
             calculateJoinedMatches();
             
+            ensureUserRecord(u);
             if(window._unU) window._unU(); window._unU = onValue(ref(db, 'users/'+u.uid), s => {
                 const d = s.val();
                 if(d) {
@@ -3867,6 +3943,8 @@ body.logged-in #app-clock{display:flex}
                     document.getElementById('wallet-balance-display').innerText = (depositBal+winningBal);
                     document.getElementById('withdraw-available').innerText = winningBal;
                     if(d.phone) document.getElementById('ep-phone').value = d.phone;
+                    isVip = d.vip === true; myBio = d.bio || ''; myPhoto = d.photo || '';
+                    applyProfileUI();
                     const spd = document.getElementById('support-pin-display'); if(spd) spd.innerText = d.support_pin || '......';
                     if(!d.support_pin && !ensuringPin) { ensuringPin = true; claimSupportPin(u.uid).then(c => { if(c) update(ref(db, 'users/'+u.uid), {support_pin:c}); }).finally(() => ensuringPin = false); }
                 }
@@ -3890,6 +3968,156 @@ body.logged-in #app-clock{display:flex}
         } else {
             document.getElementById('login-container').style.display = 'none';
             document.getElementById('register-container').style.display = 'flex';
+        }
+    }
+
+    // ================= PROFILE (photo, bio, VIP tick) =================
+    const vipTick = v => v ? '<i class="fas fa-circle-check vtick"></i>' : '';
+    function applyProfileUI() {
+        if(!currentUser) return;
+        const nm = currentUser.displayName || 'User';
+        const pn = document.getElementById('profile-name'); if(pn) pn.innerHTML = esc(nm) + vipTick(isVip);
+        const pb = document.getElementById('profile-bio'); if(pb) pb.textContent = myBio;
+        const bio = document.getElementById('ep-bio'); if(bio && document.activeElement !== bio) bio.value = myBio;
+        const pa = document.getElementById('profile-avatar'); if(pa && (myPhoto || currentUser.photoURL)) pa.src = myPhoto || currentUser.photoURL;
+        const ei = document.getElementById('ep-avatar-img'), ec = document.getElementById('ep-avatar-icon');
+        if(ei && (myPhoto || currentUser.photoURL)) { ei.src = myPhoto || currentUser.photoURL; ei.style.display = 'block'; if(ec) ec.style.display = 'none'; }
+        const vs = document.getElementById('vip-state'); if(vs) vs.textContent = isVip ? 'ACTIVE ✓' : '';
+    }
+    async function syncPublicProfile() {
+        if(!currentUser) return;
+        await update(ref(db, 'public_profiles/' + currentUser.uid), { name: currentUser.displayName || 'Player', photo: myPhoto || currentUser.photoURL || '', bio: myBio || '', vip: isVip === true });
+    }
+    async function saveBio() {
+        if(!currentUser) return;
+        const el = document.getElementById('ep-bio'); if(!el) return;
+        const v = el.value.trim().slice(0, 160);
+        if(v === myBio) return;
+        myBio = v;
+        await update(ref(db, 'users/' + currentUser.uid), { bio: v });
+        await syncPublicProfile();
+        applyProfileUI();
+    }
+    function resizePhoto(file) {
+        return new Promise((res, rej) => {
+            const fr = new FileReader();
+            fr.onload = () => { const img = new Image(); img.onload = () => {
+                const S = 192, c = document.createElement('canvas'); c.width = c.height = S;
+                const r = Math.min(img.width, img.height);
+                c.getContext('2d').drawImage(img, (img.width - r) / 2, (img.height - r) / 2, r, r, 0, 0, S, S);
+                res(c.toDataURL('image/jpeg', 0.8));
+            }; img.onerror = rej; img.src = fr.result; };
+            fr.onerror = rej; fr.readAsDataURL(file);
+        });
+    }
+    async function onPhotoChosen(inp) {
+        const f = inp.files && inp.files[0]; if(!f || !currentUser) return;
+        if(!/^image\//.test(f.type)) return Swal.fire('Error', 'শুধু ছবি দিন।', 'error');
+        toggleLoader(true);
+        try {
+            myPhoto = await resizePhoto(f);
+            await update(ref(db, 'users/' + currentUser.uid), { photo: myPhoto });
+            await syncPublicProfile();
+            applyProfileUI();
+            toggleLoader(false);
+            Swal.fire({ icon:'success', title:'প্রোফাইল ছবি আপডেট হয়েছে', timer:1400, showConfirmButton:false });
+        } catch(e) { toggleLoader(false); Swal.fire('Error', 'ছবি সেভ করা যায়নি। আবার চেষ্টা করুন।', 'error'); }
+        inp.value = '';
+    }
+    async function ensureUserRecord(u) {
+        try {
+            await runTransaction(ref(db, 'users/' + u.uid), cur => cur === null ? { username: u.displayName || (u.email || 'player').split('@')[0], email: u.email || '', phone: '', deposit: 0, winning: 0 } : cur);
+        } catch(_) {}
+    }
+
+    // ================= VIP USER =================
+    async function openVip() {
+        if(!currentUser) return;
+        if(isVip) return Swal.fire({ icon:'success', title:'আপনি VIP USER ✓', html:'আপনার নামের পাশে সবসময় <i class="fas fa-circle-check vtick"></i> থাকবে এবং স্লট কেনার কোনো লিমিট নেই।' });
+        if(!vipPrice) return Swal.fire({ icon:'info', title:'VIP USER', text:'VIP এখনো চালু হয়নি। কিছুদিনের মধ্যেই আসছে।' });
+        const r = await Swal.fire({ title:'VIP USER হোন', html:`<div style="text-align:left;line-height:1.9">✔ নামের পাশে সবসময় <i class="fas fa-circle-check vtick"></i> ব্লু টিক<br>✔ সারাজীবন যত ইচ্ছা স্লট কিনতে পারবেন, কোনো লিমিট নেই<br>✔ একবারের পেমেন্ট: <b>৳${vipPrice}</b></div>`, showCancelButton:true, confirmButtonText:`৳${vipPrice} দিয়ে কিনুন`, cancelButtonText:'না' });
+        if(!r.isConfirmed) return;
+        if((depositBal + winningBal) < vipPrice) return Swal.fire('Error', 'Insufficient Balance', 'error');
+        let d = depositBal, w = winningBal, rem = vipPrice;
+        if(d >= rem) { d -= rem; rem = 0; } else { rem -= d; d = 0; w -= rem; }
+        toggleLoader(true);
+        try {
+            await update(ref(db, 'users/' + currentUser.uid), { deposit: d, winning: w, vip: true, vip_since: nowMs() });
+            isVip = true;
+            try { await syncPublicProfile(); } catch(_) {}
+            await push(ref(db, 'transactions/' + currentUser.uid), { type:'VIP Purchase', amount: vipPrice, method:'Wallet', status:'Success', email: currentUser.email || '', date: new Date(nowMs()).toLocaleString() });
+            applyProfileUI();
+            toggleLoader(false);
+            Swal.fire({ icon:'success', title:'অভিনন্দন! আপনি এখন VIP USER', html:'নামের পাশে <i class="fas fa-circle-check vtick"></i> ব্লু টিক যোগ হয়েছে।' });
+        } catch(e) { toggleLoader(false); Swal.fire('Error', e.message || 'আবার চেষ্টা করুন', 'error'); }
+    }
+
+    // ================= LEADERBOARD (top depositors) =================
+    function periodKeys(ts) {
+        const d = new Date(ts), y = d.getFullYear(), m = pad2(d.getMonth() + 1);
+        const t = new Date(Date.UTC(y, d.getMonth(), d.getDate())); const dn = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dn);
+        const ys = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); const wk = Math.ceil((((t - ys) / 86400000) + 1) / 7);
+        return { week: `W${t.getUTCFullYear()}-${pad2(wk)}`, month: `M${y}-${m}`, year: `Y${y}` };
+    }
+    async function bumpDepositBoard(uid, amount) {
+        if(!(amount > 0)) return;
+        const k = periodKeys(nowMs());
+        for(const key of [k.week, k.month, k.year]) await runTransaction(ref(db, `deposit_board/${key}/${uid}`), c => (Number(c) || 0) + amount);
+        await syncPublicProfile().catch(() => {});
+    }
+    async function loadBoard(p) {
+        boardPeriod = p || 'week';
+        document.querySelectorAll('#board-chips .mchip').forEach(el => el.classList.toggle('active', el.dataset.p === boardPeriod));
+        const box = document.getElementById('board-list'); if(!box) return;
+        box.innerHTML = "<div class='empty-msg'>Loading...</div>";
+        try {
+            const key = periodKeys(nowMs())[boardPeriod];
+            const snap = await get(ref(db, 'deposit_board/' + key));
+            const rows = Object.entries(snap.val() || {}).map(([uid, amt]) => ({ uid, amt: Number(amt) || 0 })).sort((a, b) => b.amt - a.amt).slice(0, 20);
+            if(!rows.length) { box.innerHTML = "<div class='empty-msg'>এই সময়ে এখনো কোনো ডিপোজিট নেই</div>"; return; }
+            const profs = await Promise.all(rows.map(r => get(ref(db, 'public_profiles/' + r.uid)).then(x => x.val() || {}).catch(() => ({}))));
+            box.innerHTML = rows.map((r, i) => {
+                const pr = profs[i];
+                const av = pr.photo || 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
+                const me = currentUser && r.uid === currentUser.uid;
+                return `<div class="bd-row${i < 3 ? ' top' + (i + 1) : ''}${me ? ' me' : ''}"><div class="bd-rank">${i + 1}</div><img class="bd-av" src="${esc(av)}" loading="lazy"><div class="bd-info"><div class="bd-name">${esc(pr.name || 'Player')}${vipTick(pr.vip)}</div>${pr.bio ? `<div class="bd-bio">${esc(pr.bio)}</div>` : ''}</div><div class="bd-amt">৳${r.amt}</div></div>`;
+            }).join('');
+        } catch(e) { box.innerHTML = "<div class='empty-msg'>লিডারবোর্ড লোড করা যায়নি</div>"; }
+    }
+
+    // ================= GOOGLE SIGN-IN + PASSWORD RESET =================
+    const googleProvider = new GoogleAuthProvider();
+    function authFriendly(e) {
+        const c = e && e.code;
+        if(c === 'auth/unauthorized-domain') return 'এই ওয়েবসাইট Firebase এ অনুমোদিত নয়। Firebase Console → Authentication → Settings → Authorized domains এ এই ডোমেইন যোগ করুন।';
+        if(c === 'auth/operation-not-allowed') return 'Firebase Console → Authentication → Sign-in method এ Google চালু করুন।';
+        if(c === 'auth/network-request-failed') return 'ইন্টারনেট সংযোগ চেক করুন।';
+        return (e && e.message) || 'সমস্যা হয়েছে';
+    }
+    async function googleLogin() {
+        toggleLoader(true);
+        try { await signInWithPopup(auth, googleProvider); }
+        catch(e) {
+            if(['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(e.code)) {
+                try { await signInWithRedirect(auth, googleProvider); return; } catch(e2) { e = e2; }
+            }
+            if(e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') Swal.fire('Google Sign-in', authFriendly(e), 'error');
+        }
+        toggleLoader(false);
+    }
+    try { getRedirectResult(auth).catch(() => {}); } catch(_) {}
+    async function forgotPassword() {
+        const pre = (document.getElementById('login-email').value || '').trim();
+        const r = await Swal.fire({ title:'Password Reset', text:'আপনার ইমেইল দিন। পাসওয়ার্ড রিসেটের লিংক ইমেইলে পাঠানো হবে।', input:'email', inputValue: pre, inputPlaceholder:'Email Address', showCancelButton:true, confirmButtonText:'লিংক পাঠান' });
+        if(!r.isConfirmed || !r.value) return;
+        toggleLoader(true);
+        try {
+            await sendPasswordResetEmail(auth, String(r.value).trim());
+            toggleLoader(false);
+            Swal.fire({ icon:'success', title:'ইমেইল পাঠানো হয়েছে', text:'ইনবক্স (স্প্যাম ফোল্ডারও) দেখুন। লিংকে ক্লিক করে নতুন পাসওয়ার্ড দিন। এটা অন্য ফোন বা ডিভাইস থেকেও করা যাবে।' });
+        } catch(e) {
+            toggleLoader(false);
+            Swal.fire('Error', e.code === 'auth/user-not-found' ? 'এই ইমেইলে কোনো অ্যাকাউন্ট নেই।' : authFriendly(e), 'error');
         }
     }
 
